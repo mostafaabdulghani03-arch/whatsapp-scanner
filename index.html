@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فتح واتساب بالسكانر</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #075E54, #128C7E);
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 22px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  h1 {
+    color: #075E54;
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+  p.sub {
+    color: #667781;
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+  #reader {
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    display: none;
+    margin-bottom: 16px;
+  }
+  button {
+    background: #25D366;
+    color: #fff;
+    border: none;
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    width: 100%;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: 0.2s;
+  }
+  button:active { transform: scale(0.97); }
+  button.secondary {
+    background: #f0f2f5;
+    color: #075E54;
+  }
+  #status {
+    margin-top: 14px;
+    font-size: 14px;
+    color: #075E54;
+    min-height: 20px;
+  }
+  #manualBox {
+    display: none;
+    margin-top: 16px;
+    text-align: right;
+  }
+  #manualBox input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  .icon {
+    font-size: 40px;
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="icon">📱</div>
+  <h1>افتح واتساب بالسكانر</h1>
+  <p class="sub">امسح كود QR فيه رقم واتساب، وهيفتحلك الشات على طول</p>
+
+  <div id="reader"></div>
+
+  <button id="startBtn">📷 ابدأ المسح</button>
+  <button id="stopBtn" class="secondary" style="display:none;">إيقاف الكاميرا</button>
+  <button id="manualBtn" class="secondary">أو أدخل رقم يدويًا</button>
+
+  <div id="manualBox">
+    <input type="text" id="manualNumber" placeholder="مثال: 201001234567 (بدون + أو أصفار في الأول)">
+    <button id="manualOpenBtn">فتح واتساب</button>
+  </div>
+
+  <div id="status"></div>
+</div>
+
+<script>
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const manualBtn = document.getElementById('manualBtn');
+  const manualBox = document.getElementById('manualBox');
+  const manualOpenBtn = document.getElementById('manualOpenBtn');
+  const readerDiv = document.getElementById('reader');
+  const statusDiv = document.getElementById('status');
+
+  let html5QrCode;
+
+  function extractPhoneNumber(text) {
+    let match = text.match(/(?:wa\.me\/|phone=)(\+?\d+)/i);
+    if (match) return match[1].replace('+', '');
+    match = text.match(/\d{8,15}/);
+    if (match) return match[0];
+    return null;
+  }
+
+  function openWhatsApp(number) {
+    const clean = number.replace(/[^\d]/g, '');
+    if (!clean) {
+      statusDiv.textContent = '⚠️ الرقم غير صالح';
+      return;
+    }
+    statusDiv.textContent = 'جاري فتح واتساب مع الرقم: ' + clean;
+    window.location.href = `https://wa.me/${clean}`;
+  }
+
+  function onScanSuccess(decodedText) {
+    const number = extractPhoneNumber(decodedText);
+    if (number) {
+      html5QrCode.stop();
+      readerDiv.style.display = 'none';
+      startBtn.style.display = 'block';
+      stopBtn.style.display = 'none';
+      openWhatsApp(number);
+    } else {
+      statusDiv.textContent = 'الكود ده مش فيه رقم واتساب واضح: ' + decodedText;
+    }
+  }
+
+  startBtn.addEventListener('click', () => {
+    readerDiv.style.display = 'block';
+    startBtn.style.display = 'none';
+    stopBtn.style.display = 'block';
+    manualBox.style.display = 'none';
+    statusDiv.textContent = 'وجّه الكاميرا على كود QR...';
+
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 220 },
+      onScanSuccess,
+      () => {}
+    ).catch(err => {
+      statusDiv.textContent = '⚠️ مش قادر أفتح الكاميرا. تأكد من إذن الكاميرا أو استخدم الإدخال اليدوي.';
+      readerDiv.style.display = 'none';
+      startBtn.style.display = 'block';
+      stopBtn.style.display = 'none';
+    });
+  });
+
+  stopBtn.addEventListener('click', () => {
+    if (html5QrCode) {
+      html5QrCode.stop().then(() => {
+        readerDiv.style.display = 'none';
+        startBtn.style.display = 'block';
+        stopBtn.style.display = 'none';
+        statusDiv.textContent = '';
+      });
+    }
+  });
+
+  manualBtn.addEventListener('click', () => {
+    manualBox.style.display = manualBox.style.display === 'none' ? 'block' : 'none';
+  });
+
+  manualOpenBtn.addEventListener('click', () => {
+    const val = document.getElementById('manualNumber').value.trim();
+    openWhatsApp(val);
+  });
+</script>
+
+</body>
+</html>
